@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import './globals.css';
+import { Toaster } from '@/components/toaster';
 
 export const metadata: Metadata = {
   title: 'NearHand: help from someone nearby',
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         {children}
+        <Toaster />
       </body>
     </html>
   );

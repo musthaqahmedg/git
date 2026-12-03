@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import { Button, buttonStyles } from '@/components/ui/button';
 import { LogoutButton } from '@/components/logout-button';
-import { PhoneLink } from '@/components/phone-link';
+import { buzz, withTransition } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 import { resizeImage } from '@/lib/resize-image';
 
@@ -34,6 +35,51 @@ interface MyJob {
 }
 
 const rupees = (n: number) => `₹${Number(n).toLocaleString('en-IN')}`;
+const prettyPhone = (p: string) => (p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p);
+const REFRESH_MS = 20_000;
+
+function Tracker({ accepted }: { accepted: boolean }) {
+  const steps = ['Posted', 'Worker accepted'];
+  return (
+    <ol className="mt-3 flex items-center gap-2" aria-label="Job progress">
+      {steps.map((label, i) => {
+        const done = i === 0 || accepted;
+        return (
+          <li key={label} className="flex items-center gap-2">
+            {i > 0 && <span aria-hidden className={cn('h-0.5 w-6 rounded', done ? 'bg-paddy' : 'bg-line')} />}
+            <span
+              aria-hidden
+              className={cn(
+                'grid h-6 w-6 place-items-center rounded-full text-xs font-bold',
+                done ? 'bg-paddy text-white' : 'border-2 border-line text-muted'
+              )}
+            >
+              {done ? '✓' : i + 1}
+            </span>
+            <span className={cn('text-sm', done ? 'font-semibold text-ink' : 'text-muted')}>
+              {label}
+              <span className="sr-only">{done ? ' (done)' : ' (waiting)'}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <ul aria-label="Loading your jobs" className="mt-4 space-y-4">
+      {[0, 1].map((i) => (
+        <li key={i} className="space-y-2">
+          <div className="skeleton h-5 w-40" />
+          <div className="skeleton h-4 w-56" />
+          <div className="skeleton h-6 w-64" />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const inputClass =
   'h-12 w-full rounded-[var(--radius-control)] border-2 border-line bg-white px-4 text-base outline-none focus:border-paddy';
@@ -45,16 +91,49 @@ export default function CustomerDashboard() {
   const [myName, setMyName] = useState('');
   const [myJobs, setMyJobs] = useState<MyJob[] | null>(null);
 
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const myJobsRef = useRef<HTMLElement>(null);
+
+  const flash = (id: string) => {
+    setHighlight(id);
+    setTimeout(() => setHighlight(null), 2400);
+  };
+
   const loadMyJobs = useCallback(async () => {
-    const res = await fetch('/api/jobs/mine');
-    if (!res.ok) return;
+    const res = await fetch('/api/jobs/mine', { cache: 'no-store' });
+    if (!res.ok) return null;
     const data = await res.json();
     setMyName(data.name);
-    setMyJobs(data.jobs);
+    return data.jobs as MyJob[];
   }, []);
 
+  // Load once, then check every 20 seconds so the customer sees when a worker accepts.
   useEffect(() => {
-    loadMyJobs();
+    let alive = true;
+    const run = async (first: boolean) => {
+      const jobs = await loadMyJobs();
+      if (!alive || !jobs) return;
+      setMyJobs((prev) => {
+        if (!first && prev) {
+          const was = new Map(prev.map((j) => [j.id, j.status]));
+          const newlyAccepted = jobs.find((j) => j.status !== 'available' && was.get(j.id) === 'available');
+          if (newlyAccepted) {
+            buzz([20, 40, 30]);
+            toast.success(`${newlyAccepted.worker?.name ?? 'A worker'} accepted your job`, {
+              description: `${newlyAccepted.service_type} at ${newlyAccepted.location}. They can call you now.`,
+            });
+            flash(newlyAccepted.id);
+          }
+        }
+        return jobs;
+      });
+    };
+    run(true);
+    const timer = setInterval(() => document.visibilityState === 'visible' && run(false), REFRESH_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
   }, [loadMyJobs]);
   const [description, setDescription] = useState('');
   const [bring, setBring] = useState('');
@@ -94,7 +173,6 @@ export default function CustomerDashboard() {
   };
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState('');
-  const [posted, setPosted] = useState<{ service: string; location: string } | null>(null);
 
   const postJob = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,8 +193,13 @@ export default function CustomerDashboard() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error);
-      setPosted({ service, location });
-      loadMyJobs();
+      const newId: string | undefined = data.job?.id;
+      const jobs = await loadMyJobs();
+      buzz(30);
+      withTransition(() => jobs && setMyJobs(jobs));
+      toast.success('Job posted', { description: `${service} at ${location}. Nearby workers can see it now.` });
+      if (newId) flash(newId);
+      setTimeout(() => myJobsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
       setLocation('');
       setPay('');
       setDescription('');
@@ -124,7 +207,9 @@ export default function CustomerDashboard() {
       photos.forEach((p) => URL.revokeObjectURL(p.preview));
       setPhotos([]);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'Could not post the job. Try again.');
+      const msg = err instanceof Error && err.message ? err.message : 'Could not post the job. Try again.';
+      setError(msg);
+      toast.error('Job not posted', { description: msg });
     } finally {
       setPosting(false);
     }
@@ -140,14 +225,6 @@ export default function CustomerDashboard() {
         <LogoutButton />
       </div>
 
-      {posted && (
-        <div role="status" className="mt-6 rounded-[var(--radius-board)] bg-turmeric-soft px-5 py-4">
-          <p className="font-bold">Job posted</p>
-          <p className="text-muted">
-            {posted.service} at {posted.location}. Nearby workers can see it now.
-          </p>
-        </div>
-      )}
 
       <form onSubmit={postJob} className="mt-8 space-y-6">
         <fieldset>
@@ -279,43 +356,54 @@ export default function CustomerDashboard() {
           </p>
         )}
 
-        <Button type="submit" size="lg" disabled={posting || uploading} className="w-full">
+        <Button type="submit" size="lg" loading={posting} disabled={uploading} className="w-full">
           {posting ? 'Posting…' : uploading ? 'Uploading photos…' : 'Post job'}
         </Button>
       </form>
 
-      <section className="mt-14">
+      <section ref={myJobsRef} className="mt-14 scroll-mt-6">
         <h2 className="type-wide text-2xl font-bold text-paddy">Your jobs</h2>
         {myJobs === null ? (
-          <p className="mt-4 text-muted">Loading…</p>
+          <ListSkeleton />
         ) : myJobs.length === 0 ? (
           <p className="mt-4 text-muted">Jobs you post show up here, so you can see when a worker takes them.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-line border-y border-line">
-            {myJobs.map((job) => (
-              <li key={job.id} className="py-4">
-                <div className="flex items-baseline justify-between gap-4">
-                  <p className="font-bold">{job.service_type}</p>
-                  <p className="type-wide font-extrabold">{rupees(job.pay)}</p>
-                </div>
-                <p className="text-muted">{job.location}</p>
-                {job.status === 'available' ? (
-                  <p className="mt-2 inline-block rounded-[var(--radius-board)] bg-turmeric-soft px-3 py-1 text-sm font-semibold">
-                    Waiting for a worker
-                  </p>
-                ) : (
-                  <p className="mt-2 rounded-[var(--radius-board)] bg-leaf px-3 py-2 text-sm">
-                    <span className="font-semibold text-paddy">Accepted by {job.worker?.name ?? 'a worker'}.</span>
-                    {job.worker?.phone && (
-                      <>
-                        {' '}Call <PhoneLink phone={job.worker.phone} />
-                      </>
+          <>
+            <p className="mt-1 text-sm text-muted">Updates by itself every 20 seconds.</p>
+            <ul className="mt-4 divide-y divide-line border-y border-line">
+              {myJobs.map((job) => {
+                const accepted = job.status !== 'available';
+                return (
+                  <li
+                    key={job.id}
+                    style={{ viewTransitionName: `myjob-${job.id}` }}
+                    className={cn('-mx-3 rounded-[var(--radius-board)] px-3 py-4', highlight === job.id && 'just-changed')}
+                  >
+                    <div className="flex items-baseline justify-between gap-4">
+                      <p className="font-bold">{job.service_type}</p>
+                      <p className="type-wide font-extrabold">{rupees(job.pay)}</p>
+                    </div>
+                    <p className="text-muted">{job.location}</p>
+                    <Tracker accepted={accepted} />
+                    {accepted ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <span className="text-sm">
+                          Worker: <span className="font-semibold">{job.worker?.name ?? 'Assigned'}</span>
+                        </span>
+                        {job.worker?.phone && (
+                          <a href={`tel:+91${job.worker.phone}`} className={buttonStyles({ variant: 'soft', size: 'sm' })}>
+                            Call {prettyPhone(job.worker.phone)}
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm text-muted">Waiting for a nearby worker to accept.</p>
                     )}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </section>
     </main>
