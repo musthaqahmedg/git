@@ -18,6 +18,8 @@ Book drivers, plumbers, electricians and more near you in Palakkad, Kerala, or f
 - **Backend:** Next.js API Routes, Supabase
 - **Database:** PostgreSQL (Supabase), with row level security
 - **Storage:** Supabase Storage for job photos
+- **Auth:** Supabase Auth with cookie sessions (`@supabase/ssr`)
+- **UI:** Sonner toasts, native `<dialog>` sheets, View Transitions API
 - **Payments:** Razorpay (test mode)
 - **Deployment:** Vercel
 
@@ -32,11 +34,28 @@ https://git-two-delta.vercel.app
 ✅ Worker job list and job acceptance
 ✅ New NearHand design
 ✅ Security clean-up (new API keys, locked-down tables)
-🔄 Job descriptions and photos (built, in testing)
+✅ Job descriptions, "what to bring" and photos
+🔄 Separate customer and worker accounts (built, in testing)
+🔄 Confirm step, pop-ups, animations and live updates (built, in testing)
 🔄 Payment integration (coming soon)
-🔄 Separate customer and worker accounts (coming soon)
+🔄 Phone OTP login (before launch)
 
-## 📰 Latest Update (27/11/2026)
+## 📰 Latest Update (03/12/2026)
+
+✅ Photo uploads, job descriptions and "what to bring" are live
+✅ Separate customer and worker accounts, with real login sessions (`upgrade/latest-stack`, in testing)
+✅ Each job records who posted it and who accepted it; phone numbers are shared only between them
+✅ Two workers can no longer accept the same job
+✅ Server moved to Mumbai, next to the database, for faster pages
+✅ Clear feedback for every action: "Accept this job?" sheet, pop-up messages, animations, phone vibration and lists that update by themselves (`upgrade/latest-stack`, in testing)
+
+**Next up:**
+1. Test customer and worker accounts on two devices, then put them live
+2. Payments with Razorpay
+3. Phone OTP login before launch
+4. Remove test jobs before launch
+
+## 📰 Update (27/11/2026)
 
 ✅ Chose the new brand name **NearHand** after a trademark check
 ✅ Upgraded to Next.js 16 and React 19
@@ -45,12 +64,6 @@ https://git-two-delta.vercel.app
 ✅ Redesigned every screen as NearHand, mobile-first
 ✅ Customers can now really post jobs, and workers can really accept them
 ✅ Built job descriptions, "what to bring" and photo uploads (on the `upgrade/latest-stack` branch, in testing)
-
-**Next up:**
-1. Test photo uploads, then put them live
-2. Make a new Razorpay test secret
-3. Separate customer and worker accounts
-4. Payments with Razorpay
 
 ## 📰 Previous Update (25/11/2026)
 
