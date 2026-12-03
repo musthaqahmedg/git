@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
+import { requireRole } from '@/lib/supabase/require';
 
 const MAX_PHOTOS = 3;
 
 export async function POST(req: Request) {
-  try {
-    const { service_type, location, pay, customer_name, description, bring, photos } =
-      await req.json();
+  const { account, error: denied } = await requireRole('customer');
+  if (denied) return denied;
 
-    if (!service_type || !location || !customer_name || !(Number(pay) > 0)) {
+  try {
+    const { service_type, location, pay, description, bring, photos } = await req.json();
+
+    if (!service_type || !location || !(Number(pay) > 0)) {
       return NextResponse.json(
-        { error: 'Fill in the service, place, price and your name.' },
+        { error: 'Fill in the service, place and price.' },
         { status: 400 }
       );
     }
@@ -27,7 +30,8 @@ export async function POST(req: Request) {
         service_type: String(service_type).slice(0, 60),
         location: String(location).slice(0, 200),
         pay: Number(pay),
-        customer_name: String(customer_name).slice(0, 80),
+        customer_name: account.profile.name,
+        customer_id: account.user.id,
         description: description ? String(description).slice(0, 1000) : null,
         bring: bring ? String(bring).slice(0, 300) : null,
         photos: photoUrls,

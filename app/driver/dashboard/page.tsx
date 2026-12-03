@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { LogoutButton } from '@/components/logout-button';
+import { PhoneLink } from '@/components/phone-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,31 +19,38 @@ interface Job {
   photos?: string[];
 }
 
+interface MyJob extends Job {
+  customer_phone: string | null;
+}
+
 const rupees = (n: number) => `₹${Number(n).toLocaleString('en-IN')}`;
 
 export default function DriverDashboard() {
-  const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [myJobs, setMyJobs] = useState<MyJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [accepting, setAccepting] = useState<string | null>(null);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
   const [rowError, setRowError] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch('/api/jobs/list');
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        setJobs(data.jobs || []);
-      } catch {
-        setLoadError('Could not load jobs. Refresh the page to try again.');
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch('/api/jobs/list');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setJobs(data.jobs || []);
+      setMyJobs(data.myJobs || []);
+    } catch {
+      setLoadError('Could not load jobs. Refresh the page to try again.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const acceptJob = async (jobId: string) => {
     setAccepting(jobId);
@@ -53,10 +61,13 @@ export default function DriverDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jobId }),
       });
-      if (!res.ok) throw new Error();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error);
       setAccepted((s) => new Set(s).add(jobId));
-    } catch {
-      setRowError((e) => ({ ...e, [jobId]: 'Could not accept this job. Try again.' }));
+      load();
+    } catch (err) {
+      const msg = err instanceof Error && err.message ? err.message : 'Could not accept this job. Try again.';
+      setRowError((e) => ({ ...e, [jobId]: msg }));
     } finally {
       setAccepting(null);
     }
@@ -73,9 +84,7 @@ export default function DriverDashboard() {
             </p>
           )}
         </div>
-        <Button variant="quiet" size="sm" onClick={() => router.push('/')}>
-          Log out
-        </Button>
+        <LogoutButton />
       </div>
 
       <div className="mt-8">
@@ -143,6 +152,36 @@ export default function DriverDashboard() {
           </ul>
         )}
       </div>
+
+      {myJobs.length > 0 && (
+        <section className="mt-14">
+          <h2 className="type-wide text-2xl font-bold text-paddy">Your jobs</h2>
+          <p className="mt-1 text-muted">Jobs you accepted. Call the customer to plan the visit.</p>
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {myJobs.map((job) => (
+              <li key={job.id} className="py-4">
+                <div className="flex items-baseline justify-between gap-4">
+                  <p className="font-bold">{job.service_type}</p>
+                  <p className="type-wide font-extrabold">{rupees(job.pay)}</p>
+                </div>
+                <p className="text-muted">{job.location}</p>
+                {job.description && <p className="mt-1 max-w-prose">{job.description}</p>}
+                <p className="mt-2 rounded-[var(--radius-board)] bg-leaf px-3 py-2 text-sm">
+                  <span className="font-semibold">{job.customer_name}</span>
+                  {job.customer_phone ? (
+                    <>
+                      {'. Call '}
+                      <PhoneLink phone={job.customer_phone} />
+                    </>
+                  ) : (
+                    '. No phone number on this older job.'
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

@@ -1,29 +1,46 @@
-import { supabase } from '@/lib/supabase';
 import { NextRequest, NextResponse } from 'next/server';
+import { supabaseServer } from '@/lib/supabase';
+import { sessionClient, dashboardFor, type Role } from '@/lib/supabase/session';
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, password, type } = await req.json();
+    const { email, password, type, name, phone } = await req.json();
+    const role: Role = type === 'driver' ? 'driver' : 'customer';
+    const cleanPhone = String(phone ?? '').replace(/\D/g, '').slice(-10);
 
-    if (!email || !password || !type) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+    if (!email || !password || !name?.trim()) {
+      return NextResponse.json({ error: 'Fill in your name, email and password.' }, { status: 400 });
+    }
+    if (cleanPhone.length !== 10) {
+      return NextResponse.json({ error: 'Enter a 10-digit mobile number.' }, { status: 400 });
     }
 
-    if (!supabase) {
-      return NextResponse.json({ error: 'Database connection failed' }, { status: 500 });
+    const supabase = await sessionClient();
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error || !data.user) {
+      return NextResponse.json({ error: error?.message ?? 'Could not create the account.' }, { status: 400 });
     }
 
-    const { data, error } = await supabase!.auth.signUp({
+    const { error: profileError } = await supabaseServer().from('users').insert({
+      auth_id: data.user.id,
+      user_type: role,
+      name: String(name).trim().slice(0, 80),
+      phone: cleanPhone,
       email,
-      password,
     });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+    if (profileError) {
+      const msg = profileError.message.includes('phone')
+        ? 'That mobile number is already used by another account.'
+        : profileError.message;
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, user: data.user }, { status: 201 });
-  } catch (err) {
+    // If email confirmation is off, the user is logged in straight away.
+    return NextResponse.json(
+      { loggedIn: Boolean(data.session), redirect: dashboardFor(role) },
+      { status: 201 }
+    );
+  } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }

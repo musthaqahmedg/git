@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { supabaseServer } from '@/lib/supabase';
+import { requireRole } from '@/lib/supabase/require';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES: Record<string, string> = {
@@ -10,6 +11,9 @@ const TYPES: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
+  const { error: denied } = await requireRole('customer');
+  if (denied) return denied;
+
   try {
     const form = await req.formData();
     const file = form.get('photo');

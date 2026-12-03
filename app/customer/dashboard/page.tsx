@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { LogoutButton } from '@/components/logout-button';
+import { PhoneLink } from '@/components/phone-link';
 import { cn } from '@/lib/utils';
 import { resizeImage } from '@/lib/resize-image';
 
@@ -22,15 +23,39 @@ const MAX_PHOTOS = 3;
 
 type Photo = { id: string; preview: string; url?: string; status: 'uploading' | 'done' | 'error' };
 
+interface MyJob {
+  id: string;
+  service_type: string;
+  location: string;
+  pay: number;
+  status: string;
+  created_at: string;
+  worker: { name: string; phone: string | null } | null;
+}
+
+const rupees = (n: number) => `₹${Number(n).toLocaleString('en-IN')}`;
+
 const inputClass =
   'h-12 w-full rounded-[var(--radius-control)] border-2 border-line bg-white px-4 text-base outline-none focus:border-paddy';
 
 export default function CustomerDashboard() {
-  const router = useRouter();
   const [service, setService] = useState(services[0]);
   const [location, setLocation] = useState('');
   const [pay, setPay] = useState('');
-  const [name, setName] = useState('');
+  const [myName, setMyName] = useState('');
+  const [myJobs, setMyJobs] = useState<MyJob[] | null>(null);
+
+  const loadMyJobs = useCallback(async () => {
+    const res = await fetch('/api/jobs/mine');
+    if (!res.ok) return;
+    const data = await res.json();
+    setMyName(data.name);
+    setMyJobs(data.jobs);
+  }, []);
+
+  useEffect(() => {
+    loadMyJobs();
+  }, [loadMyJobs]);
   const [description, setDescription] = useState('');
   const [bring, setBring] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -83,7 +108,6 @@ export default function CustomerDashboard() {
           service_type: service,
           location,
           pay: Number(pay),
-          customer_name: name,
           description,
           bring,
           photos: photos.filter((p) => p.status === 'done').map((p) => p.url),
@@ -92,6 +116,7 @@ export default function CustomerDashboard() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error);
       setPosted({ service, location });
+      loadMyJobs();
       setLocation('');
       setPay('');
       setDescription('');
@@ -108,10 +133,11 @@ export default function CustomerDashboard() {
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-8 sm:py-12">
       <div className="flex items-end justify-between gap-4">
-        <h1 className="type-board text-4xl text-paddy">Book help</h1>
-        <Button variant="quiet" size="sm" onClick={() => router.push('/')}>
-          Log out
-        </Button>
+        <div>
+          <h1 className="type-board text-4xl text-paddy">Book help</h1>
+          {myName && <p className="mt-2 text-muted">Logged in as {myName}</p>}
+        </div>
+        <LogoutButton />
       </div>
 
       {posted && (
@@ -246,16 +272,6 @@ export default function CustomerDashboard() {
           </div>
         </label>
 
-        <label className="block">
-          <span className="mb-1 block font-semibold">Your name</span>
-          <input
-            required
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={inputClass}
-          />
-        </label>
 
         {error && (
           <p role="alert" className="rounded-[var(--radius-control)] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
@@ -267,6 +283,41 @@ export default function CustomerDashboard() {
           {posting ? 'Posting…' : uploading ? 'Uploading photos…' : 'Post job'}
         </Button>
       </form>
+
+      <section className="mt-14">
+        <h2 className="type-wide text-2xl font-bold text-paddy">Your jobs</h2>
+        {myJobs === null ? (
+          <p className="mt-4 text-muted">Loading…</p>
+        ) : myJobs.length === 0 ? (
+          <p className="mt-4 text-muted">Jobs you post show up here, so you can see when a worker takes them.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {myJobs.map((job) => (
+              <li key={job.id} className="py-4">
+                <div className="flex items-baseline justify-between gap-4">
+                  <p className="font-bold">{job.service_type}</p>
+                  <p className="type-wide font-extrabold">{rupees(job.pay)}</p>
+                </div>
+                <p className="text-muted">{job.location}</p>
+                {job.status === 'available' ? (
+                  <p className="mt-2 inline-block rounded-[var(--radius-board)] bg-turmeric-soft px-3 py-1 text-sm font-semibold">
+                    Waiting for a worker
+                  </p>
+                ) : (
+                  <p className="mt-2 rounded-[var(--radius-board)] bg-leaf px-3 py-2 text-sm">
+                    <span className="font-semibold text-paddy">Accepted by {job.worker?.name ?? 'a worker'}.</span>
+                    {job.worker?.phone && (
+                      <>
+                        {' '}Call <PhoneLink phone={job.worker.phone} />
+                      </>
+                    )}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }
