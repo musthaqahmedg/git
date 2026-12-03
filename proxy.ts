@@ -34,5 +34,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/driver/:path*', '/customer/:path*', '/api/:path*'],
+  // API routes check the login themselves, so the proxy only guards pages.
+  matcher: ['/driver/:path*', '/customer/:path*'],
 };
