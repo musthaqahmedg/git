@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
-import { sessionClient, dashboardFor, type Role } from '@/lib/supabase/session';
+import { sessionClient, dashboardFor, UPI_PATTERN, type Role } from '@/lib/supabase/session';
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, password, type, name, phone } = await req.json();
+    const { email, password, type, name, phone, upi_id } = await req.json();
     const role: Role = type === 'driver' ? 'driver' : 'customer';
     const cleanPhone = String(phone ?? '').replace(/\D/g, '').slice(-10);
 
@@ -13,6 +13,10 @@ export async function POST(req: NextRequest) {
     }
     if (cleanPhone.length !== 10) {
       return NextResponse.json({ error: 'Enter a 10-digit mobile number.' }, { status: 400 });
+    }
+    const cleanUpi = role === 'driver' && upi_id ? String(upi_id).trim() : '';
+    if (cleanUpi && !UPI_PATTERN.test(cleanUpi)) {
+      return NextResponse.json({ error: 'That UPI ID doesn\'t look right. It should look like name@bank.' }, { status: 400 });
     }
 
     const supabase = await sessionClient();
@@ -27,6 +31,7 @@ export async function POST(req: NextRequest) {
       name: String(name).trim().slice(0, 80),
       phone: cleanPhone,
       email,
+      upi_id: cleanUpi || null,
     });
     if (profileError) {
       const msg = profileError.message.includes('phone')

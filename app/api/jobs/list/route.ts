@@ -14,7 +14,7 @@ export async function GET() {
     db.from('jobs').select(PUBLIC_FIELDS).eq('status', 'available').order('created_at', { ascending: false }),
     db
       .from('jobs')
-      .select(`${PUBLIC_FIELDS}, customer_id, accepted_at`)
+      .select(`${PUBLIC_FIELDS}, customer_id, accepted_at, completed_at`)
       .eq('worker_id', account.user.id)
       .order('accepted_at', { ascending: false }),
   ]);

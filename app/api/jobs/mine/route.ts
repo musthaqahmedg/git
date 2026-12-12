@@ -9,7 +9,7 @@ export async function GET() {
 
   const { data, error } = await supabaseServer()
     .from('jobs')
-    .select('id, service_type, location, pay, status, description, bring, photos, created_at, worker_id, accepted_at')
+    .select('id, service_type, location, pay, status, description, bring, photos, created_at, worker_id, accepted_at, completed_at')
     .eq('customer_id', account.user.id)
     .order('created_at', { ascending: false });
 

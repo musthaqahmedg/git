@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { LogoutButton } from '@/components/logout-button';
 import { buzz, withTransition } from '@/lib/feedback';
+import { PaySheet, type PayTarget } from '@/components/pay-sheet';
 import { cn } from '@/lib/utils';
 import { resizeImage } from '@/lib/resize-image';
 
@@ -31,19 +32,20 @@ interface MyJob {
   pay: number;
   status: string;
   created_at: string;
-  worker: { name: string; phone: string | null } | null;
+  worker: { name: string; phone: string | null; upi_id: string | null } | null;
 }
 
 const rupees = (n: number) => `₹${Number(n).toLocaleString('en-IN')}`;
 const prettyPhone = (p: string) => (p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p);
 const REFRESH_MS = 20_000;
 
-function Tracker({ accepted }: { accepted: boolean }) {
-  const steps = ['Posted', 'Worker accepted'];
+function Tracker({ status }: { status: string }) {
+  const steps = ['Posted', 'Accepted', 'Done'];
+  const reached = status === 'completed' ? 2 : status === 'accepted' ? 1 : 0;
   return (
-    <ol className="mt-3 flex items-center gap-2" aria-label="Job progress">
+    <ol className="mt-3 flex flex-wrap items-center gap-2" aria-label="Job progress">
       {steps.map((label, i) => {
-        const done = i === 0 || accepted;
+        const done = i <= reached;
         return (
           <li key={label} className="flex items-center gap-2">
             {i > 0 && <span aria-hidden className={cn('h-0.5 w-6 rounded', done ? 'bg-paddy' : 'bg-line')} />}
@@ -92,6 +94,32 @@ export default function CustomerDashboard() {
   const [myJobs, setMyJobs] = useState<MyJob[] | null>(null);
 
   const [highlight, setHighlight] = useState<string | null>(null);
+  const [paying, setPaying] = useState<PayTarget | null>(null);
+  const [completing, setCompleting] = useState<string | null>(null);
+
+  const markDone = async (job: MyJob) => {
+    setCompleting(job.id);
+    try {
+      const res = await fetch('/api/jobs/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: job.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error);
+      const jobs = await loadMyJobs();
+      buzz(30);
+      withTransition(() => jobs && setMyJobs(jobs));
+      flash(job.id);
+      toast.success('Job marked as done', { description: `Thanks for using NearHand.` });
+    } catch (err) {
+      toast.error('Could not mark this job as done', {
+        description: err instanceof Error && err.message ? err.message : 'Try again in a moment.',
+      });
+    } finally {
+      setCompleting(null);
+    }
+  };
   const myJobsRef = useRef<HTMLElement>(null);
 
   const flash = (id: string) => {
@@ -372,7 +400,8 @@ export default function CustomerDashboard() {
             <p className="mt-1 text-sm text-muted">Updates by itself every 20 seconds.</p>
             <ul className="mt-4 divide-y divide-line border-y border-line">
               {myJobs.map((job) => {
-                const accepted = job.status !== 'available';
+                const accepted = job.status === 'accepted';
+                const done = job.status === 'completed';
                 return (
                   <li
                     key={job.id}
@@ -384,18 +413,41 @@ export default function CustomerDashboard() {
                       <p className="type-wide font-extrabold">{rupees(job.pay)}</p>
                     </div>
                     <p className="text-muted">{job.location}</p>
-                    <Tracker accepted={accepted} />
-                    {accepted ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-3">
-                        <span className="text-sm">
-                          Worker: <span className="font-semibold">{job.worker?.name ?? 'Assigned'}</span>
-                        </span>
-                        {job.worker?.phone && (
-                          <a href={`tel:+91${job.worker.phone}`} className={buttonStyles({ variant: 'soft', size: 'sm' })}>
-                            Call {prettyPhone(job.worker.phone)}
-                          </a>
-                        )}
-                      </div>
+                    <Tracker status={job.status} />
+                    {done ? (
+                      <p className="mt-2 text-sm text-muted">
+                        Done{job.worker?.name ? ` by ${job.worker.name}` : ''}.
+                      </p>
+                    ) : accepted ? (
+                      <>
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                          <span className="text-sm">
+                            Worker: <span className="font-semibold">{job.worker?.name ?? 'Assigned'}</span>
+                          </span>
+                          {job.worker?.phone && (
+                            <a href={`tel:+91${job.worker.phone}`} className={buttonStyles({ variant: 'soft', size: 'sm' })}>
+                              Call {prettyPhone(job.worker.phone)}
+                            </a>
+                          )}
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          <Button
+                            onClick={() =>
+                              setPaying({
+                                name: job.worker?.name ?? 'the worker',
+                                upi_id: job.worker?.upi_id ?? null,
+                                amount: Number(job.pay),
+                                note: `NearHand ${job.service_type}`,
+                              })
+                            }
+                          >
+                            Pay {rupees(job.pay)}
+                          </Button>
+                          <Button variant="soft" loading={completing === job.id} onClick={() => markDone(job)}>
+                            Mark job done
+                          </Button>
+                        </div>
+                      </>
                     ) : (
                       <p className="mt-2 text-sm text-muted">Waiting for a nearby worker to accept.</p>
                     )}
@@ -406,6 +458,8 @@ export default function CustomerDashboard() {
           </>
         )}
       </section>
+
+      <PaySheet target={paying} onClose={() => setPaying(null)} />
     </main>
   );
 }

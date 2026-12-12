@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { LogoutButton } from '@/components/logout-button';
+import { UpiCard } from '@/components/upi-card';
 import { buzz, withTransition } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +25,7 @@ interface Job {
 
 interface MyJob extends Job {
   customer_phone: string | null;
+  completed_at?: string | null;
 }
 
 const REFRESH_MS = 30_000;
@@ -170,6 +172,8 @@ export default function DriverDashboard() {
         <LogoutButton />
       </div>
 
+      <UpiCard />
+
       <div className="mt-6">
         {loading ? (
           <JobSkeleton />
@@ -221,7 +225,14 @@ export default function DriverDashboard() {
                 className={cn('-mx-3 rounded-[var(--radius-board)] px-3 py-4', highlight === job.id && 'just-changed')}
               >
                 <div className="flex items-baseline justify-between gap-4">
-                  <p className="font-bold">{job.service_type}</p>
+                  <p className="font-bold">
+                    {job.service_type}
+                    {job.status === 'completed' && (
+                      <span className="ml-2 rounded-full bg-paddy px-2 py-0.5 align-middle text-xs font-bold text-white">
+                        Done
+                      </span>
+                    )}
+                  </p>
                   <p className="type-wide font-extrabold">{rupees(job.pay)}</p>
                 </div>
                 <p className="text-muted">{job.location}</p>

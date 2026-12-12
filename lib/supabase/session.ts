@@ -10,6 +10,7 @@ export interface Profile {
   name: string;
   phone: string | null;
   email: string | null;
+  upi_id: string | null;
 }
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -36,7 +37,7 @@ export async function sessionClient() {
 export async function getProfile(authId: string): Promise<Profile | null> {
   const { data } = await supabaseServer()
     .from('users')
-    .select('auth_id, user_type, name, phone, email')
+    .select('auth_id, user_type, name, phone, email, upi_id')
     .eq('auth_id', authId)
     .maybeSingle();
   return (data as Profile) ?? null;
@@ -51,6 +52,9 @@ export async function currentAccount() {
   if (!profile) return null;
   return { user: data.user, profile };
 }
+
+/** name@bank style UPI IDs, e.g. ravi@okaxis or 9876543210@ybl */
+export const UPI_PATTERN = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/;
 
 export const dashboardFor = (role: Role) =>
   role === 'driver' ? '/driver/dashboard' : '/customer/dashboard';

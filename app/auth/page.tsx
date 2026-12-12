@@ -22,6 +22,7 @@ function AuthForm() {
   const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [upiId, setUpiId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -35,7 +36,7 @@ function AuthForm() {
       const res = await fetch(`/api/auth/${mode}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, type, name, phone }),
+        body: JSON.stringify({ email, password, type, name, phone, upi_id: upiId }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -130,6 +131,21 @@ function AuthForm() {
                 className={inputClass}
               />
             </label>
+            {isWorker && (
+              <label className="block">
+                <span className="mb-1 block font-semibold">UPI ID</span>
+                <span className="mb-2 block text-sm text-muted">Optional. Customers pay you here. You can add it later.</span>
+                <input
+                  placeholder="ravi@okaxis"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                  className={inputClass}
+                />
+              </label>
+            )}
           </>
         )}
         <label className="block">
