@@ -9,13 +9,22 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = await sessionClient();
+    // Drop any old, stuck login in this browser before signing in fresh.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error || !data.user) {
-      const msg =
-        error?.message === 'Email not confirmed'
-          ? 'Confirm your email first. Check your inbox for the link.'
-          : 'Wrong email or password.';
-      return NextResponse.json({ error: msg }, { status: 400 });
+      if (error?.code === 'email_not_confirmed' || error?.message === 'Email not confirmed') {
+        return NextResponse.json({ error: 'Confirm your email first. Check your inbox for the link.' }, { status: 400 });
+      }
+      if (error?.code === 'invalid_credentials' || error?.message === 'Invalid login credentials') {
+        return NextResponse.json({ error: 'Wrong email or password.' }, { status: 400 });
+      }
+      console.error('Login failed:', error);
+      return NextResponse.json(
+        { error: "Couldn't reach the server. Wait a few seconds and try again." },
+        { status: 503 }
+      );
     }
 
     const profile = await getProfile(data.user.id);
