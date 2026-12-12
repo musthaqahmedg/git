@@ -35,12 +35,27 @@ https://git-two-delta.vercel.app
 ✅ New NearHand design
 ✅ Security clean-up (new API keys, locked-down tables)
 ✅ Job descriptions, "what to bring" and photos
-🔄 Separate customer and worker accounts (built, in testing)
-🔄 Confirm step, pop-ups, animations and live updates (built, in testing)
-🔄 Payment integration (coming soon)
-🔄 Phone OTP login (before launch)
+✅ Separate customer and worker accounts
+✅ Confirm step, pop-ups, animations and live updates
+✅ Direct UPI payments from customer to worker (free, no gateway)
+✅ Jobs can be marked done (Posted → Accepted → Done)
+✅ Automated end-to-end test (robot customer + robot worker, 17 checks)
+🔄 Commission payments via Razorpay (once the app grows)
+🔄 Phone OTP login (once the app grows; SMS costs money)
 
-## 📰 Latest Update (03/12/2026)
+## 📰 Latest Update (12/12/2026)
+
+✅ Customer and worker accounts, confirm sheet, pop-ups and live updates are live
+✅ Workers add a UPI ID; customers pay by UPI app or QR code, then mark the job done
+✅ Clearer login errors; stuck old logins clear themselves
+✅ Robot test runs a customer and a worker side by side and passed 17/17 on the live site
+
+**Next up:**
+1. Remove test jobs and test accounts before launch
+2. Launch in Palakkad
+3. Phone OTP and Razorpay commission once there are real users
+
+## 📰 Update (03/12/2026)
 
 ✅ Photo uploads, job descriptions and "what to bring" are live
 ✅ Separate customer and worker accounts, with real login sessions (`upgrade/latest-stack`, in testing)
@@ -48,12 +63,6 @@ https://git-two-delta.vercel.app
 ✅ Two workers can no longer accept the same job
 ✅ Server moved to Mumbai, next to the database, for faster pages
 ✅ Clear feedback for every action: "Accept this job?" sheet, pop-up messages, animations, phone vibration and lists that update by themselves (`upgrade/latest-stack`, in testing)
-
-**Next up:**
-1. Test customer and worker accounts on two devices, then put them live
-2. Payments with Razorpay
-3. Phone OTP login before launch
-4. Remove test jobs before launch
 
 ## 📰 Update (27/11/2026)
 
