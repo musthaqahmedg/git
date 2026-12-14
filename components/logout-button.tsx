@@ -11,6 +11,7 @@ export function LogoutButton() {
     <Button
       variant="quiet"
       size="sm"
+      className="shrink-0 whitespace-nowrap"
       onClick={async () => {
         await fetch('/api/auth/logout', { method: 'POST' });
         router.push('/');
