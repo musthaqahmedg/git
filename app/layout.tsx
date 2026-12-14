@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import './globals.css';
 import { Toaster } from '@/components/toaster';
-import { InstallBanner } from '@/components/install-banner';
 
 export const metadata: Metadata = {
   title: 'NearHand: help from someone nearby',
@@ -44,7 +43,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
           </div>
         </header>
-        <InstallBanner />
         {children}
         <Toaster />
       </body>

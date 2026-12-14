@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { buttonStyles } from '@/components/ui/button';
+import { InstallBanner } from '@/components/install-banner';
 
 const services = ['Driving', 'Plumbing', 'Electrical', 'Carpentry', 'Cleaning'];
 
@@ -84,8 +85,9 @@ export default function Home() {
       </section>
 
       <footer className="border-t border-line">
-        <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted">Made in Palakkad, Kerala.</div>
+        <div className="mx-auto max-w-5xl px-4 pb-28 pt-6 text-sm text-muted">Made in Palakkad, Kerala.</div>
       </footer>
+      <InstallBanner />
     </main>
   );
 }
