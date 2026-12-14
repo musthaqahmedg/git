@@ -19,7 +19,8 @@ Book drivers, plumbers, electricians and more near you in Palakkad, Kerala, or f
 - **Database:** PostgreSQL (Supabase), with row level security
 - **Storage:** Supabase Storage for job photos
 - **Auth:** Supabase Auth with cookie sessions (`@supabase/ssr`)
-- **UI:** Sonner toasts, native `<dialog>` sheets, View Transitions API
+- **UI:** Sonner toasts, native `<dialog>` sheets, View Transitions API, installable web app (PWA)
+- **Languages:** English and Malayalam (built-in dictionary, Anek Latin + Anek Malayalam fonts)
 - **Payments:** Razorpay (test mode)
 - **Deployment:** Vercel
 
@@ -40,20 +41,30 @@ https://git-two-delta.vercel.app
 ✅ Direct UPI payments from customer to worker (free, no gateway)
 ✅ Jobs can be marked done (Posted → Accepted → Done)
 ✅ Automated end-to-end test (robot customer + robot worker, 17 checks)
+✅ Installable on phones (home-screen icon, full screen, no Play Store needed)
+✅ English and Malayalam, with a switch in the top bar
 🔄 Commission payments via Razorpay (once the app grows)
 🔄 Phone OTP login (once the app grows; SMS costs money)
 
-## 📰 Latest Update (12/12/2026)
+## 📰 Latest Update (14/12/2026)
+
+✅ Removed all test jobs, ready for real users
+✅ Installable app: NearHand icon on the home screen, opens full screen (Android Install button, iPhone tip)
+✅ Malayalam ↔ English across every screen, pop-up and error message; phones set to Malayalam start in Malayalam
+✅ Robot tests in both languages passed on the live site
+
+**Next up:**
+1. Native-speaker review of the Malayalam text
+2. Map and distance ("2.4 km away", nearest jobs first)
+3. Chat with voice notes and photos
+4. Ratings, notifications, then Play Store
+
+## 📰 Update (12/12/2026)
 
 ✅ Customer and worker accounts, confirm sheet, pop-ups and live updates are live
 ✅ Workers add a UPI ID; customers pay by UPI app or QR code, then mark the job done
 ✅ Clearer login errors; stuck old logins clear themselves
 ✅ Robot test runs a customer and a worker side by side and passed 17/17 on the live site
-
-**Next up:**
-1. Remove test jobs and test accounts before launch
-2. Launch in Palakkad
-3. Phone OTP and Razorpay commission once there are real users
 
 ## 📰 Update (03/12/2026)
 
