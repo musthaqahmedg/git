@@ -2,9 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n/client';
 
 export function LogoutButton() {
   const router = useRouter();
+  const t = useT();
   return (
     <Button
       variant="quiet"
@@ -15,7 +17,7 @@ export function LogoutButton() {
         router.refresh();
       }}
     >
-      Log out
+      {t.common.logout}
     </Button>
   );
 }

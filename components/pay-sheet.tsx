@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import { toast } from 'sonner';
 import { Sheet } from '@/components/ui/sheet';
 import { Button, buttonStyles } from '@/components/ui/button';
+import { useT } from '@/lib/i18n/client';
 
 export interface PayTarget {
   name: string;
@@ -22,6 +23,7 @@ function upiLink({ upi_id, name, amount, note }: PayTarget) {
 }
 
 export function PaySheet({ target, onClose }: { target: PayTarget | null; onClose: () => void }) {
+  const t = useT();
   const [qr, setQr] = useState('');
   const link = target?.upi_id ? upiLink(target) : '';
 
@@ -36,14 +38,14 @@ export function PaySheet({ target, onClose }: { target: PayTarget | null; onClos
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(target!.upi_id!);
-      toast.success('UPI ID copied');
+      toast.success(t.pay.copied);
     } catch {
-      toast.error('Could not copy. Select the UPI ID and copy it by hand.');
+      toast.error(t.pay.copyFail);
     }
   };
 
   return (
-    <Sheet open={Boolean(target)} onClose={onClose} title={target ? `Pay ${target.name}` : 'Pay'}>
+    <Sheet open={Boolean(target)} onClose={onClose} title={target ? t.pay.title(target.name) : ''}>
       {target && (
         <>
           <p className="type-wide text-3xl font-extrabold">{rupees(target.amount)}</p>
@@ -51,36 +53,35 @@ export function PaySheet({ target, onClose }: { target: PayTarget | null; onClos
           {target.upi_id ? (
             <>
               <a href={link} className={buttonStyles({ size: 'lg', className: 'mt-4 w-full' })}>
-                Open UPI app to pay
+                {t.pay.open}
               </a>
-              <p className="mt-2 text-center text-sm text-muted">Opens GPay, PhonePe, Paytm or BHIM on your phone.</p>
+              <p className="mt-2 text-center text-sm text-muted">{t.pay.openHint}</p>
 
               <div className="mt-5 flex flex-col items-center gap-2 rounded-[var(--radius-board)] bg-leaf p-4">
                 {qr ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={qr} alt={`UPI QR code to pay ${target.name}`} className="h-44 w-44 rounded-md bg-white p-1" />
+                  <img src={qr} alt={t.pay.qrAlt(target.name)} className="h-44 w-44 rounded-md bg-white p-1" />
                 ) : (
                   <div className="skeleton h-44 w-44" />
                 )}
-                <p className="text-sm text-muted">On a laptop? Scan this with your phone&apos;s UPI app.</p>
+                <p className="text-sm text-muted">{t.pay.qrHint}</p>
               </div>
 
               <div className="mt-4 flex items-center justify-between gap-3 rounded-[var(--radius-control)] border-2 border-line px-4 py-2">
                 <span className="truncate font-semibold">{target.upi_id}</span>
                 <Button variant="soft" size="sm" onClick={copy}>
-                  Copy
+                  {t.common.copy}
                 </Button>
               </div>
             </>
           ) : (
             <p className="mt-4 rounded-[var(--radius-board)] bg-turmeric-soft px-4 py-3">
-              {target.name} hasn&apos;t added a UPI ID yet. Ask for it when you call, or pay in cash.
+              {t.pay.noUpi(target.name)}
             </p>
           )}
 
           <p className="mt-4 text-sm text-muted">
-            You pay {target.name} directly. NearHand doesn&apos;t handle this money, so check the name in your UPI
-            app before you pay.
+            {t.pay.disclaimer(target.name)}
           </p>
         </>
       )}

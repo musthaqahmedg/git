@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { supabaseServer } from '@/lib/supabase';
 import { requireRole } from '@/lib/supabase/require';
+import { getDict } from '@/lib/i18n/server';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES: Record<string, string> = {
@@ -14,19 +15,20 @@ export async function POST(req: Request) {
   const { error: denied } = await requireRole('customer');
   if (denied) return denied;
 
+  const t = await getDict();
   try {
     const form = await req.formData();
     const file = form.get('photo');
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: 'No photo received.' }, { status: 400 });
+      return NextResponse.json({ error: t.err.noPhoto }, { status: 400 });
     }
     const ext = TYPES[file.type];
     if (!ext) {
-      return NextResponse.json({ error: 'Use a JPG, PNG or WebP photo.' }, { status: 400 });
+      return NextResponse.json({ error: t.err.photoType }, { status: 400 });
     }
     if (file.size > MAX_BYTES) {
-      return NextResponse.json({ error: 'Photo is too large. Keep it under 5 MB.' }, { status: 400 });
+      return NextResponse.json({ error: t.err.photoSize }, { status: 400 });
     }
 
     const db = supabaseServer();
@@ -42,6 +44,6 @@ export async function POST(req: Request) {
     const { data } = db.storage.from('job-photos').getPublicUrl(path);
     return NextResponse.json({ url: data.publicUrl }, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    return NextResponse.json({ error: t.err.server }, { status: 500 });
   }
 }

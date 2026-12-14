@@ -8,18 +8,12 @@ import { buzz, withTransition } from '@/lib/feedback';
 import { PaySheet, type PayTarget } from '@/components/pay-sheet';
 import { cn } from '@/lib/utils';
 import { resizeImage } from '@/lib/resize-image';
+import { useT } from '@/lib/i18n/client';
 
 export const dynamic = 'force-dynamic';
 
 const services = ['Car Ride', 'Plumbing', 'Electrical Work', 'Carpentry', 'Cleaning'];
 
-const examples: Record<string, { describe: string; bring: string }> = {
-  'Car Ride': { describe: 'Drive my car from Olavakkode to Kochi airport. Leave at 6 am.', bring: 'Driving licence' },
-  Plumbing: { describe: 'Kitchen tap is leaking and the sink drains slowly.', bring: 'Pipe wrench, spare washers' },
-  'Electrical Work': { describe: 'Two ceiling fans not working. One switch sparks.', bring: 'Tester, spare switch' },
-  Carpentry: { describe: 'Cupboard door hinge is broken and needs fixing.', bring: 'Drill, screws' },
-  Cleaning: { describe: '2-bedroom flat: kitchen, 2 bathrooms and all floors.', bring: 'Mop and bucket' },
-};
 
 const MAX_PHOTOS = 3;
 
@@ -40,10 +34,11 @@ const prettyPhone = (p: string) => (p.length === 10 ? `${p.slice(0, 5)} ${p.slic
 const REFRESH_MS = 20_000;
 
 function Tracker({ status }: { status: string }) {
-  const steps = ['Posted', 'Accepted', 'Done'];
+  const t = useT();
+  const steps = t.customer.steps;
   const reached = status === 'completed' ? 2 : status === 'accepted' ? 1 : 0;
   return (
-    <ol className="mt-3 flex flex-wrap items-center gap-2" aria-label="Job progress">
+    <ol className="mt-3 flex flex-wrap items-center gap-2" aria-label={t.customer.progress}>
       {steps.map((label, i) => {
         const done = i <= reached;
         return (
@@ -60,7 +55,7 @@ function Tracker({ status }: { status: string }) {
             </span>
             <span className={cn('text-sm', done ? 'font-semibold text-ink' : 'text-muted')}>
               {label}
-              <span className="sr-only">{done ? ' (done)' : ' (waiting)'}</span>
+              <span className="sr-only">{done ? t.customer.stepDone : t.customer.stepWaiting}</span>
             </span>
           </li>
         );
@@ -70,8 +65,9 @@ function Tracker({ status }: { status: string }) {
 }
 
 function ListSkeleton() {
+  const t = useT();
   return (
-    <ul aria-label="Loading your jobs" className="mt-4 space-y-4">
+    <ul aria-label={t.customer.loadingJobs} className="mt-4 space-y-4">
       {[0, 1].map((i) => (
         <li key={i} className="space-y-2">
           <div className="skeleton h-5 w-40" />
@@ -87,6 +83,7 @@ const inputClass =
   'h-12 w-full rounded-[var(--radius-control)] border-2 border-line bg-white px-4 text-base outline-none focus:border-paddy';
 
 export default function CustomerDashboard() {
+  const t = useT();
   const [service, setService] = useState(services[0]);
   const [location, setLocation] = useState('');
   const [pay, setPay] = useState('');
@@ -111,10 +108,10 @@ export default function CustomerDashboard() {
       buzz(30);
       withTransition(() => jobs && setMyJobs(jobs));
       flash(job.id);
-      toast.success('Job marked as done', { description: `Thanks for using NearHand.` });
+      toast.success(t.customer.toastDone, { description: t.customer.toastDoneBody });
     } catch (err) {
-      toast.error('Could not mark this job as done', {
-        description: err instanceof Error && err.message ? err.message : 'Try again in a moment.',
+      toast.error(t.customer.toastDoneFail, {
+        description: err instanceof Error && err.message ? err.message : t.common.tryAgainSoon,
       });
     } finally {
       setCompleting(null);
@@ -147,8 +144,11 @@ export default function CustomerDashboard() {
           const newlyAccepted = jobs.find((j) => j.status !== 'available' && was.get(j.id) === 'available');
           if (newlyAccepted) {
             buzz([20, 40, 30]);
-            toast.success(`${newlyAccepted.worker?.name ?? 'A worker'} accepted your job`, {
-              description: `${newlyAccepted.service_type} at ${newlyAccepted.location}. They can call you now.`,
+            toast.success(t.customer.toastAccepted(newlyAccepted.worker?.name ?? t.customer.aWorker), {
+              description: t.customer.toastAcceptedBody(
+                t.services[newlyAccepted.service_type] ?? newlyAccepted.service_type,
+                newlyAccepted.location
+              ),
             });
             flash(newlyAccepted.id);
           }
@@ -225,7 +225,9 @@ export default function CustomerDashboard() {
       const jobs = await loadMyJobs();
       buzz(30);
       withTransition(() => jobs && setMyJobs(jobs));
-      toast.success('Job posted', { description: `${service} at ${location}. Nearby workers can see it now.` });
+      toast.success(t.customer.toastPosted, {
+        description: t.customer.toastPostedBody(t.services[service] ?? service, location),
+      });
       if (newId) flash(newId);
       setTimeout(() => myJobsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
       setLocation('');
@@ -235,9 +237,9 @@ export default function CustomerDashboard() {
       photos.forEach((p) => URL.revokeObjectURL(p.preview));
       setPhotos([]);
     } catch (err) {
-      const msg = err instanceof Error && err.message ? err.message : 'Could not post the job. Try again.';
+      const msg = err instanceof Error && err.message ? err.message : t.customer.couldNotPost;
       setError(msg);
-      toast.error('Job not posted', { description: msg });
+      toast.error(t.customer.toastNotPosted, { description: msg });
     } finally {
       setPosting(false);
     }
@@ -247,8 +249,8 @@ export default function CustomerDashboard() {
     <main className="mx-auto w-full max-w-xl px-4 py-8 sm:py-12">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="type-board text-4xl text-paddy">Book help</h1>
-          {myName && <p className="mt-2 text-muted">Logged in as {myName}</p>}
+          <h1 className="type-board text-4xl text-paddy">{t.nav.bookHelp}</h1>
+          {myName && <p className="mt-2 text-muted">{t.customer.loggedInAs(myName)}</p>}
         </div>
         <LogoutButton />
       </div>
@@ -256,7 +258,7 @@ export default function CustomerDashboard() {
 
       <form onSubmit={postJob} className="mt-8 space-y-6">
         <fieldset>
-          <legend className="mb-2 font-semibold">What do you need?</legend>
+          <legend className="mb-2 font-semibold">{t.customer.whatNeed}</legend>
           <div className="flex flex-wrap gap-2">
             {services.map((s) => (
               <label
@@ -274,17 +276,17 @@ export default function CustomerDashboard() {
                   onChange={() => setService(s)}
                   className="sr-only"
                 />
-                {s}
+                {t.services[s] ?? s}
               </label>
             ))}
           </div>
         </fieldset>
 
         <label className="block">
-          <span className="mb-1 block font-semibold">Where?</span>
+          <span className="mb-1 block font-semibold">{t.customer.where}</span>
           <input
             required
-            placeholder="e.g. Olavakkode, near the railway station"
+            placeholder={t.customer.wherePlaceholder}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             className={inputClass}
@@ -292,12 +294,12 @@ export default function CustomerDashboard() {
         </label>
 
         <label className="block">
-          <span className="mb-1 block font-semibold">Describe the job</span>
-          <span className="mb-2 block text-sm text-muted">Optional. Helps the worker know what to expect.</span>
+          <span className="mb-1 block font-semibold">{t.customer.describe}</span>
+          <span className="mb-2 block text-sm text-muted">{t.customer.describeHint}</span>
           <textarea
             rows={3}
             maxLength={1000}
-            placeholder={`e.g. ${examples[service].describe}`}
+            placeholder={`${t.common.eg} ${t.customer.examples[service].describe}`}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className="w-full rounded-[var(--radius-control)] border-2 border-line bg-white px-4 py-3 text-base outline-none focus:border-paddy"
@@ -305,11 +307,11 @@ export default function CustomerDashboard() {
         </label>
 
         <label className="block">
-          <span className="mb-1 block font-semibold">What should they bring?</span>
-          <span className="mb-2 block text-sm text-muted">Optional.</span>
+          <span className="mb-1 block font-semibold">{t.customer.bring}</span>
+          <span className="mb-2 block text-sm text-muted">{t.common.optional}</span>
           <input
             maxLength={300}
-            placeholder={`e.g. ${examples[service].bring}`}
+            placeholder={`${t.common.eg} ${t.customer.examples[service].bring}`}
             value={bring}
             onChange={(e) => setBring(e.target.value)}
             className={inputClass}
@@ -317,23 +319,23 @@ export default function CustomerDashboard() {
         </label>
 
         <div>
-          <p className="mb-1 font-semibold">Photos</p>
-          <p className="mb-2 text-sm text-muted">Optional. Up to {MAX_PHOTOS} photos of the job.</p>
+          <p className="mb-1 font-semibold">{t.customer.photos}</p>
+          <p className="mb-2 text-sm text-muted">{t.customer.photosHint(MAX_PHOTOS)}</p>
           <div className="flex flex-wrap gap-3">
             {photos.map((p) => (
               <div key={p.id} className="relative h-24 w-24 overflow-hidden rounded-[var(--radius-control)] border-2 border-line bg-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.preview} alt="" className={cn('h-full w-full object-cover', p.status === 'uploading' && 'opacity-50')} />
                 {p.status === 'uploading' && (
-                  <span className="absolute inset-x-0 bottom-0 bg-ink/70 py-0.5 text-center text-xs text-white">Uploading…</span>
+                  <span className="absolute inset-x-0 bottom-0 bg-ink/70 py-0.5 text-center text-xs text-white">{t.customer.uploading}</span>
                 )}
                 {p.status === 'error' && (
-                  <span className="absolute inset-x-0 bottom-0 bg-danger py-0.5 text-center text-xs text-white">Failed</span>
+                  <span className="absolute inset-x-0 bottom-0 bg-danger py-0.5 text-center text-xs text-white">{t.customer.failed}</span>
                 )}
                 <button
                   type="button"
                   onClick={() => removePhoto(p.id)}
-                  aria-label="Remove photo"
+                  aria-label={t.customer.removePhoto}
                   className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-ink/80 text-sm font-bold text-white hover:bg-ink"
                 >
                   ✕
@@ -346,7 +348,7 @@ export default function CustomerDashboard() {
                 onClick={() => fileInput.current?.click()}
                 className="grid h-24 w-24 place-items-center rounded-[var(--radius-control)] border-2 border-dashed border-paddy/50 bg-white text-center text-sm font-semibold text-paddy hover:border-paddy"
               >
-                + Add photo
+                {t.customer.addPhoto}
               </button>
             )}
           </div>
@@ -362,7 +364,7 @@ export default function CustomerDashboard() {
         </div>
 
         <label className="block">
-          <span className="mb-1 block font-semibold">How much will you pay?</span>
+          <span className="mb-1 block font-semibold">{t.customer.pay}</span>
           <div className="relative">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-muted">₹</span>
             <input
@@ -385,19 +387,19 @@ export default function CustomerDashboard() {
         )}
 
         <Button type="submit" size="lg" loading={posting} disabled={uploading} className="w-full">
-          {posting ? 'Posting…' : uploading ? 'Uploading photos…' : 'Post job'}
+          {posting ? t.customer.posting : uploading ? t.customer.uploadingPhotos : t.customer.post}
         </Button>
       </form>
 
       <section ref={myJobsRef} className="mt-14 scroll-mt-6">
-        <h2 className="type-wide text-2xl font-bold text-paddy">Your jobs</h2>
+        <h2 className="type-wide text-2xl font-bold text-paddy">{t.customer.yourJobs}</h2>
         {myJobs === null ? (
           <ListSkeleton />
         ) : myJobs.length === 0 ? (
-          <p className="mt-4 text-muted">Jobs you post show up here, so you can see when a worker takes them.</p>
+          <p className="mt-4 text-muted">{t.customer.emptyJobs}</p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-muted">Updates by itself every 20 seconds.</p>
+            <p className="mt-1 text-sm text-muted">{t.customer.autoUpdate}</p>
             <ul className="mt-4 divide-y divide-line border-y border-line">
               {myJobs.map((job) => {
                 const accepted = job.status === 'accepted';
@@ -409,24 +411,22 @@ export default function CustomerDashboard() {
                     className={cn('-mx-3 rounded-[var(--radius-board)] px-3 py-4', highlight === job.id && 'just-changed')}
                   >
                     <div className="flex items-baseline justify-between gap-4">
-                      <p className="font-bold">{job.service_type}</p>
+                      <p className="font-bold">{t.services[job.service_type] ?? job.service_type}</p>
                       <p className="type-wide font-extrabold">{rupees(job.pay)}</p>
                     </div>
                     <p className="text-muted">{job.location}</p>
                     <Tracker status={job.status} />
                     {done ? (
-                      <p className="mt-2 text-sm text-muted">
-                        Done{job.worker?.name ? ` by ${job.worker.name}` : ''}.
-                      </p>
+                      <p className="mt-2 text-sm text-muted">{t.customer.doneBy(job.worker?.name)}</p>
                     ) : accepted ? (
                       <>
                         <div className="mt-3 flex flex-wrap items-center gap-3">
                           <span className="text-sm">
-                            Worker: <span className="font-semibold">{job.worker?.name ?? 'Assigned'}</span>
+                            {t.customer.worker} <span className="font-semibold">{job.worker?.name ?? t.customer.assigned}</span>
                           </span>
                           {job.worker?.phone && (
                             <a href={`tel:+91${job.worker.phone}`} className={buttonStyles({ variant: 'soft', size: 'sm' })}>
-                              Call {prettyPhone(job.worker.phone)}
+                              {t.common.call(prettyPhone(job.worker.phone))}
                             </a>
                           )}
                         </div>
@@ -434,22 +434,22 @@ export default function CustomerDashboard() {
                           <Button
                             onClick={() =>
                               setPaying({
-                                name: job.worker?.name ?? 'the worker',
+                                name: job.worker?.name ?? t.customer.theWorker,
                                 upi_id: job.worker?.upi_id ?? null,
                                 amount: Number(job.pay),
                                 note: `NearHand ${job.service_type}`,
                               })
                             }
                           >
-                            Pay {rupees(job.pay)}
+                            {t.customer.payAmount(rupees(job.pay))}
                           </Button>
                           <Button variant="soft" loading={completing === job.id} onClick={() => markDone(job)}>
-                            Mark job done
+                            {t.customer.markDone}
                           </Button>
                         </div>
                       </>
                     ) : (
-                      <p className="mt-2 text-sm text-muted">Waiting for a nearby worker to accept.</p>
+                      <p className="mt-2 text-sm text-muted">{t.customer.waiting}</p>
                     )}
                   </li>
                 );

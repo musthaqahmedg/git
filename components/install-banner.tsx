@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n/client';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -10,6 +11,7 @@ const DISMISS_KEY = 'nearhand-install-dismissed';
 
 /** Invites phone users to add NearHand to their home screen. */
 export function InstallBanner() {
+  const t = useT();
   const [promptEvent, setPromptEvent] = useState<InstallEvent | null>(null);
   const [iosTip, setIosTip] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -40,7 +42,7 @@ export function InstallBanner() {
     };
     const onInstalled = () => {
       setHidden(true);
-      toast.success('NearHand installed', { description: 'Open it any time from your home screen.' });
+      toast.success(t.install.installed, { description: t.install.installedBody });
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -75,22 +77,20 @@ export function InstallBanner() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <p className="font-bold leading-tight">Add NearHand to your phone</p>
+          <p className="font-bold leading-tight">{t.install.title}</p>
           <p className="text-sm text-muted">
-            {iosTip && !promptEvent
-              ? 'Tap the Share button, then "Add to Home Screen".'
-              : 'Opens like an app. Free, and no Play Store needed.'}
+            {iosTip && !promptEvent ? t.install.iosTip : t.install.body}
           </p>
         </div>
         {promptEvent && (
           <Button size="sm" onClick={install}>
-            Install
+            {t.install.install}
           </Button>
         )}
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Hide this message"
+          aria-label={t.install.hide}
           className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-leaf hover:text-ink"
         >
           ✕

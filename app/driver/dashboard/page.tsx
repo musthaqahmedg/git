@@ -8,6 +8,7 @@ import { LogoutButton } from '@/components/logout-button';
 import { UpiCard } from '@/components/upi-card';
 import { buzz, withTransition } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,8 +34,9 @@ const rupees = (n: number) => `₹${Number(n).toLocaleString('en-IN')}`;
 const prettyPhone = (p: string) => (p.length === 10 ? `${p.slice(0, 5)} ${p.slice(5)}` : p);
 
 function JobSkeleton() {
+  const t = useT();
   return (
-    <ul aria-label="Loading jobs" className="divide-y divide-line border-y border-line">
+    <ul aria-label={t.worker.loading} className="divide-y divide-line border-y border-line">
       {[0, 1, 2].map((i) => (
         <li key={i} className="flex items-center gap-4 py-5">
           <div className="flex-1 space-y-2">
@@ -50,6 +52,7 @@ function JobSkeleton() {
 }
 
 function Photos({ photos }: { photos?: string[] }) {
+  const t = useT();
   if (!photos?.length) return null;
   return (
     <div className="mt-3 flex gap-2">
@@ -62,7 +65,7 @@ function Photos({ photos }: { photos?: string[] }) {
           className="block h-20 w-20 overflow-hidden rounded-[var(--radius-control)] border-2 border-line transition-transform active:scale-95"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={`Photo ${i + 1} of the job`} loading="lazy" className="h-full w-full object-cover" />
+          <img src={src} alt={t.common.photoAlt(i + 1)} loading="lazy" className="h-full w-full object-cover" />
         </a>
       ))}
     </div>
@@ -70,6 +73,7 @@ function Photos({ photos }: { photos?: string[] }) {
 }
 
 export default function DriverDashboard() {
+  const t = useT();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [myJobs, setMyJobs] = useState<MyJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,8 +101,8 @@ export default function DriverDashboard() {
           const prevIds = new Set(prev.map((j) => j.id));
           const fresh = open.filter((j) => !prevIds.has(j.id)).length;
           if (!first && fresh > 0) {
-            toast(fresh === 1 ? 'A new job was posted' : `${fresh} new jobs were posted`, {
-              description: 'It is at the top of your list.',
+            toast(t.worker.toastNew(fresh), {
+              description: t.worker.toastNewBody,
             });
           }
           return open;
@@ -106,7 +110,7 @@ export default function DriverDashboard() {
         setMyJobs(mine);
         setLoadError('');
       } catch {
-        if (first && alive) setLoadError('Could not load jobs. Check your connection and refresh the page.');
+        if (first && alive) setLoadError(t.worker.loadError);
       } finally {
         if (first && alive) setLoading(false);
       }
@@ -134,10 +138,10 @@ export default function DriverDashboard() {
       if (!res.ok) {
         setConfirming(null);
         if (res.status === 409) {
-          toast.error('Someone else took this job', { description: 'It has been removed from your list.' });
+          toast.error(t.worker.toastTaken, { description: t.worker.toastTakenBody });
           withTransition(() => setJobs((js) => js.filter((j) => j.id !== job.id)));
         } else {
-          toast.error('Could not accept this job', { description: data.error || 'Try again in a moment.' });
+          toast.error(t.worker.toastAcceptFail, { description: data.error || t.common.tryAgainSoon });
         }
         return;
       }
@@ -150,11 +154,11 @@ export default function DriverDashboard() {
         setMyJobs(mine);
         setHighlight(job.id);
       });
-      toast.success('Job accepted', { description: `Call ${job.customer_name} to plan the visit.` });
+      toast.success(t.worker.toastAccepted, { description: t.worker.toastAcceptedBody(job.customer_name) });
       setTimeout(() => myJobsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
       setTimeout(() => setHighlight(null), 2400);
     } catch {
-      toast.error('Could not reach the server', { description: 'Check your connection and try again.' });
+      toast.error(t.common.noServer);
     } finally {
       setAccepting(false);
     }
@@ -164,9 +168,9 @@ export default function DriverDashboard() {
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="type-board text-4xl text-paddy">Jobs near you</h1>
+          <h1 className="type-board text-4xl text-paddy">{t.worker.title}</h1>
           <p className="mt-2 min-h-6 text-muted">
-            {!loading && !loadError && (jobs.length === 1 ? '1 open job in Palakkad' : `${jobs.length} open jobs in Palakkad`)}
+            {!loading && !loadError && t.worker.openCount(jobs.length)}
           </p>
         </div>
         <LogoutButton />
@@ -183,8 +187,8 @@ export default function DriverDashboard() {
           </p>
         ) : jobs.length === 0 ? (
           <div className="rounded-[var(--radius-board)] bg-leaf px-6 py-10 text-center">
-            <p className="text-lg font-bold text-paddy">No open jobs right now</p>
-            <p className="mt-1 text-muted">This page checks for new jobs every 30 seconds.</p>
+            <p className="text-lg font-bold text-paddy">{t.worker.emptyTitle}</p>
+            <p className="mt-1 text-muted">{t.worker.emptyBody}</p>
           </div>
         ) : (
           <ul className="divide-y divide-line border-y border-line">
@@ -195,18 +199,18 @@ export default function DriverDashboard() {
                 className="flex flex-wrap items-start gap-x-4 gap-y-3 py-5"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg font-bold">{job.service_type}</p>
+                  <p className="text-lg font-bold">{t.services[job.service_type] ?? job.service_type}</p>
                   <p className="text-muted">{job.location}</p>
                   {job.description && <p className="mt-2 max-w-prose">{job.description}</p>}
                   {job.bring && (
                     <p className="mt-1 text-sm">
-                      <span className="font-semibold">Bring:</span> {job.bring}
+                      <span className="font-semibold">{t.worker.bring}</span> {job.bring}
                     </p>
                   )}
                   <Photos photos={job.photos} />
                 </div>
                 <p className="type-wide text-2xl font-extrabold text-ink">{rupees(job.pay)}</p>
-                <Button onClick={() => setConfirming(job)}>Accept job</Button>
+                <Button onClick={() => setConfirming(job)}>{t.worker.accept}</Button>
               </li>
             ))}
           </ul>
@@ -215,8 +219,8 @@ export default function DriverDashboard() {
 
       {myJobs.length > 0 && (
         <section ref={myJobsRef} className="mt-14 scroll-mt-6">
-          <h2 className="type-wide text-2xl font-bold text-paddy">Your jobs</h2>
-          <p className="mt-1 text-muted">Jobs you accepted. Call the customer to plan the visit.</p>
+          <h2 className="type-wide text-2xl font-bold text-paddy">{t.worker.yourJobs}</h2>
+          <p className="mt-1 text-muted">{t.worker.yourJobsHint}</p>
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {myJobs.map((job) => (
               <li
@@ -226,10 +230,10 @@ export default function DriverDashboard() {
               >
                 <div className="flex items-baseline justify-between gap-4">
                   <p className="font-bold">
-                    {job.service_type}
+                    {t.services[job.service_type] ?? job.service_type}
                     {job.status === 'completed' && (
                       <span className="ml-2 rounded-full bg-paddy px-2 py-0.5 align-middle text-xs font-bold text-white">
-                        Done
+                        {t.worker.done}
                       </span>
                     )}
                   </p>
@@ -239,14 +243,14 @@ export default function DriverDashboard() {
                 {job.description && <p className="mt-1 max-w-prose">{job.description}</p>}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <span className="text-sm">
-                    Customer: <span className="font-semibold">{job.customer_name}</span>
+                    {t.worker.customer} <span className="font-semibold">{job.customer_name}</span>
                   </span>
                   {job.customer_phone ? (
                     <a href={`tel:+91${job.customer_phone}`} className={buttonStyles({ variant: 'soft', size: 'sm' })}>
-                      Call {prettyPhone(job.customer_phone)}
+                      {t.common.call(prettyPhone(job.customer_phone))}
                     </a>
                   ) : (
-                    <span className="text-sm text-muted">No phone number on this older job</span>
+                    <span className="text-sm text-muted">{t.worker.noPhone}</span>
                   )}
                 </div>
               </li>
@@ -255,23 +259,22 @@ export default function DriverDashboard() {
         </section>
       )}
 
-      <Sheet open={Boolean(confirming)} onClose={() => !accepting && setConfirming(null)} title="Accept this job?">
+      <Sheet open={Boolean(confirming)} onClose={() => !accepting && setConfirming(null)} title={t.worker.sheetTitle}>
         {confirming && (
           <>
             <div className="rounded-[var(--radius-board)] bg-leaf px-4 py-3">
               <div className="flex items-baseline justify-between gap-4">
-                <p className="text-lg font-bold">{confirming.service_type}</p>
+                <p className="text-lg font-bold">{t.services[confirming.service_type] ?? confirming.service_type}</p>
                 <p className="type-wide text-2xl font-extrabold">{rupees(confirming.pay)}</p>
               </div>
               <p className="text-muted">{confirming.location}</p>
             </div>
             <p className="mt-3 text-muted">
-              You&apos;ll get {confirming.customer_name}&apos;s phone number to plan the visit. Other workers will no
-              longer see this job.
+              {t.worker.sheetBody(confirming.customer_name)}
             </p>
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
               <Button size="lg" loading={accepting} onClick={acceptJob} className="sm:order-2">
-                {accepting ? 'Accepting…' : 'Yes, accept job'}
+                {accepting ? t.worker.accepting : t.worker.yesAccept}
               </Button>
               <Button
                 size="lg"
@@ -280,7 +283,7 @@ export default function DriverDashboard() {
                 onClick={() => setConfirming(null)}
                 className="sm:order-1"
               >
-                Not now
+                {t.worker.notNow}
               </Button>
             </div>
           </>

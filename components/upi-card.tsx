@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n/client';
 
 const UPI_PATTERN = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/;
 
 /** Lets a worker add or change the UPI ID customers pay them on. */
 export function UpiCard() {
+  const t = useT();
   const [upi, setUpi] = useState<string | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
@@ -25,7 +27,7 @@ export function UpiCard() {
     e.preventDefault();
     const clean = value.trim();
     if (!UPI_PATTERN.test(clean)) {
-      setError('It should look like name@bank, for example ravi@okaxis or 9876543210@ybl.');
+      setError(t.upi.invalid);
       return;
     }
     setSaving(true);
@@ -40,9 +42,9 @@ export function UpiCard() {
       if (!res.ok) throw new Error(data.error);
       setUpi(data.upi_id);
       setEditing(false);
-      toast.success('UPI ID saved', { description: 'Customers can now pay you directly.' });
+      toast.success(t.upi.saved, { description: t.upi.savedBody });
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'Could not save. Try again.');
+      setError(err instanceof Error && err.message ? err.message : t.upi.saveFail);
     } finally {
       setSaving(false);
     }
@@ -53,7 +55,7 @@ export function UpiCard() {
   if (upi && !editing) {
     return (
       <p className="mt-6 text-sm text-muted">
-        Customers pay you on <span className="font-semibold text-ink">{upi}</span>.{' '}
+        {t.upi.paysTo} <span className="font-semibold text-ink">{upi}</span>{' '}
         <button
           type="button"
           onClick={() => {
@@ -62,7 +64,7 @@ export function UpiCard() {
           }}
           className="font-semibold text-paddy underline underline-offset-4"
         >
-          Change
+          {t.upi.change}
         </button>
       </p>
     );
@@ -71,9 +73,9 @@ export function UpiCard() {
   return (
     <form onSubmit={save} className="mt-6 rounded-[var(--radius-board)] bg-turmeric-soft p-4">
       <label className="block">
-        <span className="font-bold">{upi ? 'Change your UPI ID' : 'Add your UPI ID to get paid'}</span>
+        <span className="font-bold">{upi ? t.upi.changeTitle : t.upi.addTitle}</span>
         <span className="mt-1 block text-sm text-muted">
-          Customers pay you straight into this, through GPay, PhonePe or any UPI app.
+          {t.upi.hint}
         </span>
         <div className="mt-3 flex gap-2">
           <input
@@ -86,7 +88,7 @@ export function UpiCard() {
             className="h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border-2 border-line bg-white px-3 outline-none focus:border-paddy"
           />
           <Button type="submit" loading={saving}>
-            Save
+            {t.common.save}
           </Button>
         </div>
       </label>

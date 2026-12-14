@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,7 @@ const inputClass =
 
 function AuthForm() {
   const router = useRouter();
+  const t = useT();
   const type = useSearchParams().get('type') === 'driver' ? 'driver' : 'customer';
   const isWorker = type === 'driver';
 
@@ -41,20 +43,20 @@ function AuthForm() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        setNotice({ kind: 'error', text: data.error || 'Something went wrong. Try again.' });
+        setNotice({ kind: 'error', text: data.error || t.common.somethingWrong });
         return;
       }
 
       if (mode === 'signup' && !data.loggedIn) {
         setMode('login');
-        setNotice({ kind: 'success', text: 'Account created. Check your email to confirm it, then log in.' });
+        setNotice({ kind: 'success', text: t.auth.created });
         return;
       }
 
       router.push(data.redirect);
       router.refresh();
     } catch {
-      setNotice({ kind: 'error', text: 'Could not reach the server. Check your connection and try again.' });
+      setNotice({ kind: 'error', text: t.common.noServer });
     } finally {
       setLoading(false);
     }
@@ -62,19 +64,17 @@ function AuthForm() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10 sm:py-16">
-      <h1 className="type-board text-4xl text-paddy">{isWorker ? 'Find work' : 'Book help'}</h1>
+      <h1 className="type-board text-4xl text-paddy">{isWorker ? t.nav.findWork : t.nav.bookHelp}</h1>
       <p className="mt-2 text-muted">
-        {isWorker
-          ? 'Log in to see jobs posted near you.'
-          : 'Log in to post a job for a nearby worker.'}
+        {isWorker ? t.auth.workerIntro : t.auth.customerIntro}
       </p>
       <p className="mt-1 text-sm text-muted">
-        {isWorker ? 'Want to book help instead? ' : 'Want to find work instead? '}
+        {isWorker ? t.auth.switchToCustomer : t.auth.switchToWorker}
         <Link
           href={isWorker ? '/auth?type=customer' : '/auth?type=driver'}
           className="font-semibold text-paddy underline underline-offset-4"
         >
-          {isWorker ? 'Book help' : 'Find work'}
+          {isWorker ? t.nav.bookHelp : t.nav.findWork}
         </Link>
       </p>
 
@@ -94,7 +94,7 @@ function AuthForm() {
               mode === m ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
             )}
           >
-            {m === 'login' ? 'Log in' : isWorker ? 'New worker' : 'New customer'}
+            {m === 'login' ? t.auth.login : isWorker ? t.auth.newWorker : t.auth.newCustomer}
           </button>
         ))}
       </div>
@@ -103,7 +103,7 @@ function AuthForm() {
         {mode === 'signup' && (
           <>
             <label className="block">
-              <span className="mb-1 block font-semibold">Your name</span>
+              <span className="mb-1 block font-semibold">{t.auth.name}</span>
               <input
                 required
                 autoComplete="name"
@@ -113,11 +113,9 @@ function AuthForm() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block font-semibold">Mobile number</span>
+              <span className="mb-1 block font-semibold">{t.auth.mobile}</span>
               <span className="mb-2 block text-sm text-muted">
-                {isWorker
-                  ? 'Customers see this only after you accept their job.'
-                  : 'Workers see this only after they accept your job.'}
+                {isWorker ? t.auth.mobileWorkerHint : t.auth.mobileCustomerHint}
               </span>
               <input
                 required
@@ -133,8 +131,8 @@ function AuthForm() {
             </label>
             {isWorker && (
               <label className="block">
-                <span className="mb-1 block font-semibold">UPI ID</span>
-                <span className="mb-2 block text-sm text-muted">Optional. Customers pay you here. You can add it later.</span>
+                <span className="mb-1 block font-semibold">{t.auth.upi}</span>
+                <span className="mb-2 block text-sm text-muted">{t.auth.upiHint}</span>
                 <input
                   placeholder="ravi@okaxis"
                   autoCapitalize="none"
@@ -149,7 +147,7 @@ function AuthForm() {
           </>
         )}
         <label className="block">
-          <span className="mb-1 block font-semibold">Email</span>
+          <span className="mb-1 block font-semibold">{t.auth.email}</span>
           <input
             type="email"
             autoComplete="email"
@@ -160,7 +158,7 @@ function AuthForm() {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block font-semibold">Password</span>
+          <span className="mb-1 block font-semibold">{t.auth.password}</span>
           <input
             type="password"
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -186,12 +184,12 @@ function AuthForm() {
 
         <Button type="submit" size="lg" disabled={loading} className="w-full">
           {loading
-            ? 'Please wait…'
+            ? t.common.pleaseWait
             : mode === 'login'
-              ? 'Log in'
+              ? t.auth.login
               : isWorker
-                ? 'Create worker account'
-                : 'Create customer account'}
+                ? t.auth.createWorker
+                : t.auth.createCustomer}
         </Button>
       </form>
     </main>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { requireRole } from '@/lib/supabase/require';
+import { getDict } from '@/lib/i18n/server';
 
 const MAX_PHOTOS = 3;
 
@@ -8,12 +9,13 @@ export async function POST(req: Request) {
   const { account, error: denied } = await requireRole('customer');
   if (denied) return denied;
 
+  const t = await getDict();
   try {
     const { service_type, location, pay, description, bring, photos } = await req.json();
 
     if (!service_type || !location || !(Number(pay) > 0)) {
       return NextResponse.json(
-        { error: 'Fill in the service, place and price.' },
+        { error: t.err.fillJob },
         { status: 400 }
       );
     }
@@ -46,6 +48,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ job: data }, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    return NextResponse.json({ error: t.err.server }, { status: 500 });
   }
 }

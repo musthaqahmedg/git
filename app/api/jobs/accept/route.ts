@@ -1,15 +1,17 @@
 import { NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { requireRole } from '@/lib/supabase/require';
+import { getDict } from '@/lib/i18n/server';
 
 export async function POST(req: Request) {
   const { account, error: denied } = await requireRole('driver');
   if (denied) return denied;
 
+  const t = await getDict();
   try {
     const { jobId } = await req.json();
     if (!jobId) {
-      return NextResponse.json({ error: 'Missing job.' }, { status: 400 });
+      return NextResponse.json({ error: t.err.missingJob }, { status: 400 });
     }
 
     // Only succeeds if the job is still open, so two workers can't take the same job.
@@ -25,11 +27,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     if (!data) {
-      return NextResponse.json({ error: 'Someone else already took this job.' }, { status: 409 });
+      return NextResponse.json({ error: t.err.jobTaken }, { status: 409 });
     }
 
     return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    return NextResponse.json({ error: t.err.server }, { status: 500 });
   }
 }

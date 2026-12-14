@@ -17,7 +17,7 @@
   --color-line: #d3ddd1;
   --color-danger: #b3261e;
 
-  --font-sans: "Anek Latin", system-ui, sans-serif;
+  --font-sans: "Anek Latin", "Anek Malayalam", system-ui, sans-serif;
 
   --radius-board: 6px;
   --radius-control: 10px;
@@ -54,6 +54,17 @@
 
   .type-wide {
     font-variation-settings: "wdth" 112;
+  }
+
+  /* Malayalam letters are taller and wider: give them room. */
+  :lang(ml) .type-board {
+    line-height: 1.2;
+    letter-spacing: 0;
+    font-variation-settings: "wdth" 100;
+  }
+  :lang(ml) body,
+  body:lang(ml) {
+    line-height: 1.65;
   }
 }
 
