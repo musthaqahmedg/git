@@ -70,8 +70,8 @@ export function InstallBanner() {
   if (hidden) return null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-4">
-      <div className="flex items-center gap-3 rounded-[var(--radius-board)] border-2 border-paddy/20 bg-white p-3">
+    <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [animation:sheet-up_320ms_cubic-bezier(0.2,0.9,0.3,1)]">
+      <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl border-2 border-paddy/20 bg-white p-3 shadow-xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
