@@ -2,11 +2,15 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import './globals.css';
 import { Toaster } from '@/components/toaster';
+import { InstallBanner } from '@/components/install-banner';
 
 export const metadata: Metadata = {
   title: 'NearHand: help from someone nearby',
   description:
     'Book drivers, plumbers and electricians near you in Palakkad, or find work close to home.',
+  applicationName: 'NearHand',
+  appleWebApp: { capable: true, title: 'NearHand', statusBarStyle: 'default' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
 };
 
 export const viewport: Viewport = {
@@ -40,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
           </div>
         </header>
+        <InstallBanner />
         {children}
         <Toaster />
       </body>
