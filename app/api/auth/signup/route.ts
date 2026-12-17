@@ -21,11 +21,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: t.err.badUpi }, { status: 400 });
     }
 
-    const supabase = await sessionClient();
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    // Create the account already confirmed, so no confirmation email is needed
+    // (the free email sender only allows a few emails an hour).
+    const { data, error } = await supabaseServer().auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
     if (error || !data.user) {
       const msg =
-        error?.code === 'user_already_exists' || /already registered/i.test(error?.message ?? '')
+        ['user_already_exists', 'email_exists'].includes(error?.code ?? '') || /already (been )?registered/i.test(error?.message ?? '')
           ? t.err.emailTaken
           : error?.code === 'weak_password'
             ? t.err.weakPassword
@@ -42,15 +47,15 @@ export async function POST(req: NextRequest) {
       upi_id: cleanUpi || null,
     });
     if (profileError) {
+      await supabaseServer().auth.admin.deleteUser(data.user.id).catch(() => {});
       const msg = profileError.message.includes('phone') ? t.err.phoneTaken : t.err.cantCreate;
       return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    // If email confirmation is off, the user is logged in straight away.
-    return NextResponse.json(
-      { loggedIn: Boolean(data.session), redirect: dashboardFor(role) },
-      { status: 201 }
-    );
+    // Log the new user straight in.
+    const supabase = await sessionClient();
+    const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+    return NextResponse.json({ loggedIn: !loginError, redirect: dashboardFor(role) }, { status: 201 });
   } catch {
     return NextResponse.json({ error: t.err.server }, { status: 500 });
   }
